@@ -360,27 +360,31 @@ ws_sync() {
     fi
     if [ "$ADD" = yes ]; then
         grep -qF "\"path\": \"$REL\"" "$WS_FILE" && return 0
+        # Append the entry at the END of the folders array (below "."), with
+        # a comma fix on the previous entry. Delayed-flush awk: the entry is
+        # printed right before the array's closing bracket.
         awk -v e="{ \"path\": \"$REL\" }" '
-            {
-                if (ins) { print; next }
-                if ($0 ~ /"folders"[[:space:]]*:[[:space:]]*\[/) {
-                    if ($0 ~ /\]/) {
-                        sub(/\]/, "\n        " e "\n    ]")
-                        print; ins = 1; next
-                    }
-                    print
-                    if ((getline nxt) > 0) {
-                        if (nxt ~ /^[[:space:]]*\]/) { print "        " e; print nxt }
-                        else { print "        " e ","; print nxt }
-                        ins = 1
-                    } else ins = 1
-                    next
+            /"folders"/ { inf = 1 }
+            inf && /^[ \t]*\]/ {
+                if (prev != "") {
+                    if (prev !~ /,[ \t]*$/) sub(/$/, ",", prev)
+                    print prev
                 }
+                print "        " e
+                inf = 0; prev = ""
                 print
+                next
             }
+            {
+                if (prev != "") print prev
+                prev = $0
+            }
+            END { if (prev != "") print prev }
         ' "$WS_FILE" > "$WS_FILE.tmp" && mv "$WS_FILE.tmp" "$WS_FILE"
     else
-        grep -vF "\"path\": \"$REL\"" "$WS_FILE" | sed 's/, *\]/ ]/' > "$WS_FILE.tmp" && mv "$WS_FILE.tmp" "$WS_FILE"
+        grep -vF "\"path\": \"$REL\"" "$WS_FILE" \
+            | sed -z 's/,\([ \t\n]*\]\)/\1/g' \
+            > "$WS_FILE.tmp" && mv "$WS_FILE.tmp" "$WS_FILE"
     fi
 }
 
