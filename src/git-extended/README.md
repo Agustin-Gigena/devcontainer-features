@@ -55,3 +55,7 @@ The dependency detector runs commands such as:
 ## Notes
 
 This feature is designed for dev containers and assumes a Unix-like shell environment. It is intended to streamline branch and worktree workflows for projects that need their dependencies restored immediately after switching contexts.
+
+## Attribution
+
+The `gcr` and `gwr` helpers originate from [iyaki](https://github.com/iyaki)'s [`.bash_functions` in `iyaki/dotfiles`](https://github.com/iyaki/dotfiles/blob/ba7bae9dfed63033e3ed2299efaa1f6141182454/.bash_functions).
