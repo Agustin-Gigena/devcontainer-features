@@ -108,6 +108,15 @@ check "pm_detect still exits 1 when a manager fails" env PATH="$FAKE_PATH" sh -c
 git -C "$TMP/repo" push -q origin HEAD:refs/heads/origin-only
 check "gcr creates branches from origin when missing locally" sh -c "cd '$TMP/repo' && gcr origin-only >/dev/null 2>&1 && test \$(git rev-parse --abbrev-ref HEAD) = origin-only"
 
+# gcr: suffix derives the local branch from the remote base branch.
+git -C "$TMP/repo" push -q origin HEAD:refs/heads/development
+check "gcr suffix creates branch from remote base" sh -c "cd '$TMP/repo' && gcr development newContratos >/dev/null 2>&1 && test \$(git rev-parse --abbrev-ref HEAD) = development_newContratos"
+check "gcr --name overrides the whole branch name" sh -c "cd '$TMP/repo' && gcr development --name custom/gcr >/dev/null 2>&1 && test \$(git rev-parse --abbrev-ref HEAD) = custom/gcr"
+git -C "$TMP/repo" push -q origin HEAD:refs/heads/remote-named
+check "gcr --name tracks the same-named remote branch" sh -c "cd '$TMP/repo' && gcr development --name remote-named >/dev/null 2>&1 && test \$(git rev-parse --abbrev-ref HEAD) = remote-named && test \$(git rev-parse --abbrev-ref --symbolic-full-name @{u}) = origin/remote-named"
+check "gcr explicitNames requires --name" env EXPLICITNAMES=true sh -c "cd '$TMP/repo' && ! gcr development >/dev/null 2>&1"
+check "gcr explicitNames accepts --name" env EXPLICITNAMES=true sh -c "cd '$TMP/repo' && gcr development --name explicit-gcr >/dev/null 2>&1 && test \$(git rev-parse --abbrev-ref HEAD) = explicit-gcr"
+
 # bash completion installed and loadable.
 check "bash completion installed" test -f /etc/bash_completion.d/git-extended
 check "bash completion loadable" bash -c 'source /etc/bash_completion.d/git-extended && complete -p gcr gwr >/dev/null'
@@ -129,6 +138,12 @@ cat "$TMP/log" 2>&1 | tail -3
 check "gwr runs pm_detect inside the worktree" sh -c "grep -q 'RAN-npm-$TMP/repo/.worktrees/develop' '$TMP/log'"
 check "gwr worktree tracks the remote branch" sh -c "test \$(git -C '$TMP/repo/.worktrees/develop' rev-parse --abbrev-ref HEAD) = develop"
 check "gwr second run reports existing worktree" sh -c "cd '$TMP/repo/src' && gwr develop >'$TMP/gwr2.out' 2>&1 && grep -q 'already checked out' '$TMP/gwr2.out'"
+check "gwr --list shows existing worktrees" sh -c "cd '$TMP/repo' && gwr --list | grep -q '.worktrees/develop'"
+check "gwr --name overrides the whole worktree branch name" sh -c "git -C '$TMP/repo' push -q origin HEAD:refs/heads/feature-name; cd '$TMP/repo/src' && gwr feature-name --name custom/wt >/dev/null 2>&1 && test \$(git -C '$TMP/repo/.worktrees/custom/wt' rev-parse --abbrev-ref HEAD) = custom/wt"
+git -C "$TMP/repo" push -q origin HEAD:refs/heads/wt-remote
+check "gwr --name tracks the same-named remote branch" sh -c "cd '$TMP/repo/src' && gwr feature-name --name wt-remote >/dev/null 2>&1 && test \$(git -C '$TMP/repo/.worktrees/wt-remote' rev-parse --abbrev-ref HEAD) = wt-remote && test \$(git -C '$TMP/repo/.worktrees/wt-remote' rev-parse --abbrev-ref --symbolic-full-name @{u}) = origin/wt-remote"
+check "gwr explicitNames requires --name" env EXPLICITNAMES=true sh -c "cd '$TMP/repo/src' && ! gwr feature-name >/dev/null 2>&1"
+check "gwr explicitNames accepts --name" env EXPLICITNAMES=true sh -c "cd '$TMP/repo/src' && gwr feature-name --name explicit-wt >/dev/null 2>&1 && test -d '$TMP/repo/.worktrees/explicit-wt'"
 check "gwr honors absolute worktreePath" env WORKTREEPATH="$TMP/wtabs" sh -c "git -C '$TMP/repo' push -q origin HEAD:refs/heads/feature-x; cd '$TMP/repo/src' && gwr feature-x >/dev/null 2>&1 && test -d '$TMP/wtabs/feature-x'"
 check "gwr relative worktreePath bases on project root" env WORKTREEPATH=wt sh -c "git -C '$TMP/repo' push -q origin HEAD:refs/heads/feature-y; cd '$TMP/repo/src' && gwr feature-y >/dev/null 2>&1 && test -d '$TMP/repo/wt/feature-y'"
 check "gwr honors absolute root option" env ROOT="$TMP/proot" sh -c "git -C '$TMP/repo' push -q origin HEAD:refs/heads/feature-z; cd '$TMP/repo/src' && gwr feature-z >/dev/null 2>&1 && test -d '$TMP/proot/.worktrees/feature-z'"

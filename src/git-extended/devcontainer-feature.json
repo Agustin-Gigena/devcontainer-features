@@ -1,7 +1,7 @@
 {
     "name": "Git Extended",
     "id": "git-extended",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "description": "Git workflow extensions: gcr/gwr checkout and worktree commands, plus pm_detect which updates dependencies for every package manager found in the repository",
     "documentationURL": "https://github.com/Agustin-Gigena/devcontainer-features/tree/main/src/git-extended",
     "dependsOn": {
@@ -33,6 +33,11 @@
             "type": "string",
             "default": "",
             "description": "Project root gwr uses for worktree placement, overriding git auto-detection. Absolute path, or relative to the detected git root; empty = detect."
+        },
+        "explicitNames": {
+            "type": "boolean",
+            "default": false,
+            "description": "Require gcr and gwr to be given an explicit branch/worktree name with --name instead of deriving it from the base branch and optional suffix."
         }
     },
     "installsAfter": [

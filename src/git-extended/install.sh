@@ -198,7 +198,7 @@ if [ "$INSTALL_GCR" = "true" ]; then
 cat > "$BIN_DIR/gcr" << 'GCR_EOF'
 #!/bin/sh
 # gcr - move to a branch; create it from origin when it does not exist.
-# Usage: gcr <branch> [suffix]
+# Usage: gcr <branch> [suffix] [--name <branch>]
 set -e
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
     C_C=$(printf '\033[36m'); C_0=$(printf '\033[0m')
@@ -206,12 +206,35 @@ else
     C_C=; C_0=
 fi
 
-if [ -z "${1:-}" ]; then
-    echo "Usage: gcr <branch> [suffix]" >&2
+BASE=""; SUFFIX=""; NAME=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --name)
+            [ $# -ge 2 ] && [ -n "$2" ] || { echo "gcr: --name requires a branch name" >&2; exit 1; }
+            NAME=$2; shift 2 ;;
+        --name=*)
+            NAME=${1#--name=}
+            [ -n "$NAME" ] || { echo "gcr: --name requires a branch name" >&2; exit 1; }
+            shift ;;
+        *)
+            if [ -z "$BASE" ]; then BASE=$1
+            elif [ -z "$SUFFIX" ]; then SUFFIX=$1
+            else echo "gcr: unexpected argument: $1" >&2; exit 1
+            fi
+            shift ;;
+    esac
+done
+
+if [ -z "$BASE" ]; then
+    echo "Usage: gcr <branch> [suffix] [--name <branch>]" >&2
+    exit 1
+fi
+if [ "${EXPLICITNAMES:-false}" = "true" ] && [ -z "$NAME" ]; then
+    echo "gcr: --name is required when explicitNames is enabled" >&2
     exit 1
 fi
 
-BRANCH_NAME="${1}${2:+_${2}}"
+BRANCH_NAME=${NAME:-"${BASE}${SUFFIX:+_${SUFFIX}}"}
 
 # Refuse when the branch is checked out in another worktree (git would
 # fail with a raw fatal anyway).
@@ -224,14 +247,19 @@ if [ -n "$USED_BY" ] && [ "$USED_BY" != "$(pwd)" ]; then
     exit 1
 fi
 
-# Fetch + resolve: if the branch exists on origin, reset the local one to
-# the remote state (-B: git refuses when uncommitted changes would be
-# lost); if it only exists locally, just move to it.
+# Fetch + resolve: prefer a same-named remote branch so local and remote
+# names match; otherwise create the target from the base branch without
+# setting a mismatched upstream. -B refuses when uncommitted changes
+# would be lost.
 git fetch --tags --prune-tags origin
 if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH_NAME"; then
-    git checkout -t "origin/$1" -B "$BRANCH_NAME"
-else
+    git checkout -t "origin/$BRANCH_NAME" -B "$BRANCH_NAME"
+elif [ "$BRANCH_NAME" = "$BASE" ]; then
     git checkout "$BRANCH_NAME"
+elif git show-ref --verify --quiet "refs/remotes/origin/$BASE"; then
+    git checkout --no-track -B "$BRANCH_NAME" "origin/$BASE"
+else
+    git checkout --no-track -B "$BRANCH_NAME" "$BASE"
 fi
 
 # Dependency update is secondary to the checkout: report failures without
@@ -279,8 +307,9 @@ if [ "$INSTALL_GWR" = "true" ]; then
 cat > "$BIN_DIR/gwr" << 'GWR_EOF'
 #!/bin/sh
 # gwr - create a git worktree tracking a remote base branch.
-# Usage: gwr [-D [-f]] <remote-base-branch> [worktree-suffix]
+# Usage: gwr [-D [-f]] <remote-base-branch> [worktree-suffix] [--name <branch>]
 #        gwr -D <branch> removes the worktree; -f discards local changes.
+#        gwr --list lists existing worktrees.
 set -e
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
     C_C=$(printf '\033[36m'); C_B=$(printf '\033[1m'); C_0=$(printf '\033[0m')
@@ -288,24 +317,47 @@ else
     C_C=; C_B=; C_0=
 fi
 
-if [ -z "${1:-}" ]; then
-    echo "Usage: gwr [-D [-f]] <remote-base-branch> [worktree-suffix]" >&2
-    echo "       gwr -D <branch> removes the worktree (-f discards local changes)" >&2
-    exit 1
-fi
-
-DELETE=no; FORCE=no
-while [ "${1:-}" = "-D" ] || [ "${1:-}" = "-f" ]; do
-    [ "$1" = "-D" ] && DELETE=yes
-    [ "$1" = "-f" ] && FORCE=yes
-    shift
+BASE=""; SUFFIX=""; NAME=""; DELETE=no; FORCE=no; LIST=no
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --name)
+            [ $# -ge 2 ] && [ -n "$2" ] || { echo "gwr: --name requires a branch name" >&2; exit 1; }
+            NAME=$2; shift 2 ;;
+        --name=*)
+            NAME=${1#--name=}
+            [ -n "$NAME" ] || { echo "gwr: --name requires a branch name" >&2; exit 1; }
+            shift ;;
+        --list) LIST=yes; shift ;;
+        -D) DELETE=yes; shift ;;
+        -f) FORCE=yes; shift ;;
+        -*)
+            echo "gwr: unknown option: $1" >&2
+            exit 1 ;;
+        *)
+            if [ -z "$BASE" ]; then BASE=$1
+            elif [ -z "$SUFFIX" ]; then SUFFIX=$1
+            else echo "gwr: unexpected argument: $1" >&2; exit 1
+            fi
+            shift ;;
+    esac
 done
-if [ -z "${1:-}" ]; then
-    echo "Usage: gwr -D [-f] <remote-base-branch> [worktree-suffix]" >&2
+
+if [ "$LIST" = yes ]; then
+    git worktree list
+    exit 0
+fi
+if [ -z "$BASE" ]; then
+    echo "Usage: gwr [-D [-f]] <remote-base-branch> [worktree-suffix] [--name <branch>]" >&2
+    echo "       gwr -D <branch> removes the worktree (-f discards local changes)" >&2
+    echo "       gwr --list lists existing worktrees" >&2
+    exit 1
+fi
+if [ "${EXPLICITNAMES:-false}" = "true" ] && [ -z "$NAME" ]; then
+    echo "gwr: --name is required when explicitNames is enabled" >&2
     exit 1
 fi
 
-BRANCH_NAME="${1}${2:+_${2}}"
+BRANCH_NAME=${NAME:-"${BASE}${SUFFIX:+_${SUFFIX}}"}
 # Project root = the MAIN checkout (parent of the shared .git dir), so
 # gcr/gwr run inside a linked worktree still land worktrees in the same
 # <root>/.worktrees place instead of nesting .worktrees/.worktrees.
@@ -425,7 +477,13 @@ if [ -n "$USED_BY" ]; then
     exit 0
 fi
 
-git worktree add --track -B "$BRANCH_NAME" "$WORKTREE_PATH" "origin/$1"
+if git show-ref --verify --quiet "refs/remotes/origin/$BRANCH_NAME"; then
+    git worktree add --track -B "$BRANCH_NAME" "$WORKTREE_PATH" "origin/$BRANCH_NAME"
+elif git show-ref --verify --quiet "refs/remotes/origin/$BASE"; then
+    git worktree add --no-track -B "$BRANCH_NAME" "$WORKTREE_PATH" "origin/$BASE"
+else
+    git worktree add --track -B "$BRANCH_NAME" "$WORKTREE_PATH" "origin/$BASE"
+fi
 
 # Shell wrapper (GWR_SHELL_CD=1) hands the path over so the user's shell
 # can cd into the new worktree.
