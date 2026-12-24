@@ -6,6 +6,7 @@ A collection of dev container features for common development workflows. Each fe
 
 - Git Extended (`git-extended`) — shell helpers for working with remote branches and worktrees, plus optional package-manager detection for installing project dependencies.
 - .NET Global Tools (`dotnet-tools`) — install selected .NET global tools (for example: `dotnet-ef`, `dotnet-stryker`, `csharpier`) into the container for all users.
+- clavely (`clavely`) — installs the clavely CLI and optionally configures the project-local agent skill and MCP server for supported harnesses.
 
 ## Using published features (recommended)
 
@@ -21,6 +22,11 @@ Features published to GHCR can be referenced from your devcontainer.json:
     },
     "ghcr.io/Agustin-Gigena/devcontainer-features/dotnet-tools:1": {
       "tools": "dotnet-ef,csharpier"
+    },
+    "ghcr.io/Agustin-Gigena/devcontainer-features/clavely:1": {
+      "installAgentSkill": true,
+      "installMCPServer": true,
+      "mcpHarnesses": "claude,codex"
     }
   }
 }
