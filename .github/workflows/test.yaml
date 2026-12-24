@@ -4,50 +4,61 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "src/git-extended/**"
-      - "test/git-extended/**"
-      - "src/clavely/**"
-      - "test/clavely/**"
-      - "src/dotnet-tools/**"
-      - "test/dotnet-tools/**"
   pull_request:
-    branches:
-      - main
-    paths:
-      - "src/git-extended/**"
-      - "test/git-extended/**"
-      - "src/clavely/**"
-      - "test/clavely/**"
-      - "src/dotnet-tools/**"
-      - "test/dotnet-tools/**"
+  workflow_dispatch:
 
 jobs:
-  test:
+  changes:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        feature:
-          - git-extended
-          - clavely
-          - dotnet-tools
-
+    outputs:
+      git-extended: ${{ steps.filter.outputs.git-extended }}
+      clavely: ${{ steps.filter.outputs.clavely }}
+      dotnet-tools: ${{ steps.filter.outputs.dotnet-tools }}
     steps:
       - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            git-extended:
+              - "src/git-extended/**"
+              - "test/git-extended/**"
+            clavely:
+              - "src/clavely/**"
+              - "test/clavely/**"
+            dotnet-tools:
+              - "src/dotnet-tools/**"
+              - "test/dotnet-tools/**"
 
+  test-git-extended:
+    needs: changes
+    if: needs.changes.outputs.git-extended == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Install devcontainer CLI
         run: npm install -g @devcontainers/cli
+      - name: Test git-extended
+        run: devcontainer features test --features git-extended --base-image mcr.microsoft.com/devcontainers/base:ubuntu .
 
-      - name: Test ${{ matrix.feature }}
-        run: |
-          case "${{ matrix.feature }}" in
-            git-extended)
-              devcontainer features test --features git-extended --base-image mcr.microsoft.com/devcontainers/base:ubuntu .
-              ;;
-            clavely)
-              devcontainer features test --features clavely --base-image mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm .
-              ;;
-            dotnet-tools)
-              devcontainer features test --features dotnet-tools --base-image mcr.microsoft.com/devcontainers/dotnet:8.0 .
-              ;;
-          esac
+  test-clavely:
+    needs: changes
+    if: needs.changes.outputs.clavely == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install devcontainer CLI
+        run: npm install -g @devcontainers/cli
+      - name: Test clavely
+        run: devcontainer features test --features clavely --base-image mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm .
+
+  test-dotnet-tools:
+    needs: changes
+    if: needs.changes.outputs.dotnet-tools == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install devcontainer CLI
+        run: npm install -g @devcontainers/cli
+      - name: Test dotnet-tools
+        run: devcontainer features test --features dotnet-tools --base-image mcr.microsoft.com/devcontainers/dotnet:8.0 .
