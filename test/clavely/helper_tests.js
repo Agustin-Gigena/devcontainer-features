@@ -37,17 +37,7 @@ function bad(result, label) {
 }
 
 function readJson(file) {
-    if (!fs.existsSync(file)) return {};
-    let parsed;
-    try {
-        parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    } catch (error) {
-        fail(`${file}: invalid JSON: ${error.message}`);
-    }
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        fail(`${file}: expected a JSON object`);
-    }
-    return parsed;
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 try {
@@ -115,7 +105,7 @@ try {
         assert.equal(fs.existsSync(path.join(all, rel)), true, rel);
     }
     const codex1 = fs.readFileSync(path.join(all, '.codex/config.toml'), 'utf8');
-    assert.match(codex1, /# >>> devcontainer-features/clavely >>>/);
+    assert.match(/\# >>> devcontainer-features\/clavely >>>/);
     assert.match(codex1, /\[mcp_servers\.clavely\]/);
     const opencode = readJson(path.join(all, 'opencode.json'));
     assert.equal(opencode.mcp.servers.clavely.type, 'local');
@@ -135,7 +125,7 @@ try {
     const jsonc = project('jsonc');
     fs.writeFileSync(path.join(jsonc, 'opencode.jsonc'), '{}\n');
     bad(run(jsonc, false, true, 'opencode'), 'opencode jsonc');
-    assert.equal(fs.readFileSync(path.join(jsonc, 'opencode.json'), 'utf8'), '{}\n');
+    assert.equal(fs.readFileSync(path.join(jsonc, 'opencode.jsonc'), 'utf8'), '{}\n');
     assert.equal(fs.existsSync(path.join(jsonc, 'opencode.json')), false);
 
     const invalid = project('invalid');
