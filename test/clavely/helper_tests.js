@@ -105,7 +105,7 @@ try {
         assert.equal(fs.existsSync(path.join(all, rel)), true, rel);
     }
     const codex1 = fs.readFileSync(path.join(all, '.codex/config.toml'), 'utf8');
-    assert.match(/\# >>> devcontainer-features\/clavely >>>/);
+    assert.match(codex1, /# >>> devcontainer-features\/clavely >>>/);
     assert.match(codex1, /\[mcp_servers\.clavely\]/);
     const opencode = readJson(path.join(all, 'opencode.json'));
     assert.equal(opencode.mcp.servers.clavely.type, 'local');
