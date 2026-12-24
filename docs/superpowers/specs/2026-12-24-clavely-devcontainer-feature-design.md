@@ -233,7 +233,7 @@ Feature tests follow the repository's `test/<feature>/test.sh` and `scenarios.js
   - JSONC OpenCode config aborts safely without modification.
   - Codex managed block creation/update and unmanaged `[mcp_servers.clavely]` preservation.
   - Skill canonical file plus relative symlinks; a pre-existing regular destination file is preserved with a warning.
-  - No generated MCP configuration file contains `CLAVELY_API_KEY` (the skill file may mention the variable name in its instructions).
+  - Freshly generated MCP configuration files do not include `CLAVELY_API_KEY` (the skill file may mention the variable name in its instructions); an existing `env`/`environment` field on a pre-existing `clavely` entry is preserved.
 
 ### Scenarios
 
