@@ -1,0 +1,37 @@
+{
+    "skill_only": {
+        "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+        "features": {
+            "clavely": {
+                "installAgentSkill": true
+            }
+        }
+    },
+    "mcp_generic": {
+        "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+        "features": {
+            "clavely": {
+                "installMCPServer": true
+            }
+        }
+    },
+    "mcp_all": {
+        "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+        "features": {
+            "clavely": {
+                "installAgentSkill": true,
+                "installMCPServer": true,
+                "mcpHarnesses": "all"
+            }
+        }
+    },
+    "mcp_subset": {
+        "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+        "features": {
+            "clavely": {
+                "installMCPServer": true,
+                "mcpHarnesses": "claude,codex,opencode,cursor"
+            }
+        }
+    }
+}

@@ -1,0 +1,34 @@
+{
+    "name": "clavely",
+    "id": "clavely",
+    "version": "1.0.0",
+    "description": "Install the clavely secret broker CLI and optionally configure the clavely agent skill and MCP server in the project workspace.",
+    "documentationURL": "https://github.com/Agustin-Gigena/devcontainer-features/tree/main/src/clavely",
+    "licenseURL": "https://github.com/Agustin-Gigena/devcontainer-features/blob/main/LICENSE",
+    "dependsOn": {
+        "ghcr.io/devcontainers/features/node:1": {}
+    },
+    "options": {
+        "clavelyVersion": {
+            "type": "string",
+            "default": "latest",
+            "description": "Version or dist-tag of the clavely npm package to install."
+        },
+        "installAgentSkill": {
+            "type": "boolean",
+            "default": false,
+            "description": "Install the clavely agent skill into the project workspace (.agents/skills/clavely) with symlinks for Claude Code and OpenCode."
+        },
+        "installMCPServer": {
+            "type": "boolean",
+            "default": false,
+            "description": "Configure the clavely MCP server in project-level harness config files."
+        },
+        "mcpHarnesses": {
+            "type": "string",
+            "default": "",
+            "description": "Comma-separated MCP harnesses (agents, claude, codex, opencode, gemini, copilot, cursor, qwen, all). Empty with installMCPServer=true writes only .agents/mcp.json."
+        }
+    },
+    "postCreateCommand": "/usr/local/share/clavely/apply-project-config.sh"
+}

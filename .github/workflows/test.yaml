@@ -1,25 +1,53 @@
 name: "Test Dev Container Features"
+
 on:
   push:
     branches:
       - main
+    paths:
+      - "src/git-extended/**"
+      - "test/git-extended/**"
+      - "src/clavely/**"
+      - "test/clavely/**"
+      - "src/dotnet-tools/**"
+      - "test/dotnet-tools/**"
   pull_request:
-  workflow_dispatch:
+    branches:
+      - main
+    paths:
+      - "src/git-extended/**"
+      - "test/git-extended/**"
+      - "src/clavely/**"
+      - "test/clavely/**"
+      - "src/dotnet-tools/**"
+      - "test/dotnet-tools/**"
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        feature:
+          - git-extended
+          - clavely
+          - dotnet-tools
+
     steps:
       - uses: actions/checkout@v4
 
-      - name: "Install devcontainer CLI"
+      - name: Install devcontainer CLI
         run: npm install -g @devcontainers/cli
 
-      # git-extended: base image ships git (the CLI does not resolve
-      # dependsOn for local ./feature folders during tests).
-      - name: "Test git-extended"
-        run: devcontainer features test --features git-extended --base-image mcr.microsoft.com/devcontainers/base:ubuntu .
-
-      # dotnet-tools: base image ships the .NET SDK the tools require.
-      - name: "Test dotnet-tools"
-        run: devcontainer features test --features dotnet-tools --base-image mcr.microsoft.com/devcontainers/dotnet:8.0 .
+      - name: Test ${{ matrix.feature }}
+        run: |
+          case "${{ matrix.feature }}" in
+            git-extended)
+              devcontainer features test --features git-extended --base-image mcr.microsoft.com/devcontainers/base:ubuntu .
+              ;;
+            clavely)
+              devcontainer features test --features clavely --base-image mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm .
+              ;;
+            dotnet-tools)
+              devcontainer features test --features dotnet-tools --base-image mcr.microsoft.com/devcontainers/dotnet:8.0 .
+              ;;
+          esac
