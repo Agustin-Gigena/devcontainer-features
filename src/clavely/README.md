@@ -11,7 +11,7 @@ The feature installs the CLI from npm with `clavely@<clavelyVersion>` (default `
 | `clavelyVersion` | string | `latest` | npm version or dist-tag of clavely to install. |
 | `installAgentSkill` | boolean | `false` | Write `.agents/skills/clavely/SKILL.md` and symlinks under `.claude/skills` and `.opencode/skills`. |
 | `installMCPServer` | boolean | `false` | Configure the clavely MCP server in project-level harness config files. |
-| `mcpHarnesses` | string | `""` | Comma-separated targets: `agents`, `claude`, `codex`, `opencode`, `gemini`, `copilot`, `cursor`, `qwen`, or `all`. Empty writes only `.agents/mcp.json`. |
+| `mcpHarnesses` | string | `""` | Comma-separated targets: `agents`, `claude`, `codex`, `opencode`, `gemini`, `copilot`, `cursor`, `qwen`, `pi`, `oh-my-pi`, or `all`. Empty writes only `.agents/mcp.json`. |
 
 ## Example
 
@@ -32,7 +32,7 @@ The feature installs the CLI from npm with `clavely@<clavelyVersion>` (default `
 ## Project files
 
 - `.agents/skills/clavely/SKILL.md` (canonical skill) plus relative symlinks in `.claude/skills/clavely/SKILL.md` and `.opencode/skills/clavely/SKILL.md`.
-- MCP config: `.agents/mcp.json`, `.mcp.json`, `.codex/config.toml`, `opencode.json`, `.gemini/settings.json`, `.github/mcp.json`, `.cursor/mcp.json`, or `.qwen/settings.json` depending on `mcpHarnesses`.
+- MCP config: `.agents/mcp.json`, `.mcp.json`, `.codex/config.toml`, `opencode.json`, `.gemini/settings.json`, `.github/mcp.json`, `.cursor/mcp.json`, `.qwen/settings.json`, `.pi/mcp.json`, or `.omp/mcp.json` depending on `mcpHarnesses`.
 
 The feature does not create a vault, password, API key, or secret. After the container is created, use `clavely init`, `clavely set`, and `clavely key create` yourself, then add `CLAVELY_API_KEY` to the relevant MCP `env` configuration. Until a key is configured, `clavely mcp` requires owner authentication on `/dev/tty`.
 

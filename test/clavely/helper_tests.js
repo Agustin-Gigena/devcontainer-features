@@ -100,6 +100,8 @@ try {
         '.github/mcp.json',
         '.cursor/mcp.json',
         '.qwen/settings.json',
+        '.pi/mcp.json',
+        '.omp/mcp.json',
     ];
     for (const rel of mcpFiles) {
         assert.equal(fs.existsSync(path.join(all, rel)), true, rel);
@@ -121,6 +123,14 @@ try {
     ok(run(generic, false, true, ''), 'generic');
     assert.equal(fs.existsSync(path.join(generic, '.agents/mcp.json')), true);
     assert.equal(fs.existsSync(path.join(generic, '.mcp.json')), false);
+
+    const omp = project('omp');
+    ok(run(omp, false, true, 'omp'), 'omp alias');
+    assert.equal(fs.existsSync(path.join(omp, '.omp/mcp.json')), true);
+
+    const pi = project('pi');
+    ok(run(pi, false, true, 'pi'), 'pi');
+    assert.equal(fs.existsSync(path.join(pi, '.pi/mcp.json')), true);
 
     const jsonc = project('jsonc');
     fs.writeFileSync(path.join(jsonc, 'opencode.jsonc'), '{}\n');

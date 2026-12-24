@@ -27,7 +27,7 @@
         "mcpHarnesses": {
             "type": "string",
             "default": "",
-            "description": "Comma-separated MCP harnesses (agents, claude, codex, opencode, gemini, copilot, cursor, qwen, all). Empty with installMCPServer=true writes only .agents/mcp.json."
+            "description": "Comma-separated MCP harnesses (agents, claude, codex, opencode, gemini, copilot, cursor, qwen, pi, oh-my-pi, all). Empty with installMCPServer=true writes only .agents/mcp.json."
         }
     },
     "postCreateCommand": "/usr/local/share/clavely/apply-project-config.sh"

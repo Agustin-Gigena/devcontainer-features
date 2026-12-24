@@ -14,8 +14,11 @@ const HARNESSES = {
     copilot: { file: '.github/mcp.json', kind: 'json' },
     cursor: { file: '.cursor/mcp.json', kind: 'json' },
     qwen: { file: '.qwen/settings.json', kind: 'json' },
+    pi: { file: '.pi/mcp.json', kind: 'json' },
+    'oh-my-pi': { file: '.omp/mcp.json', kind: 'json' },
 };
-const ALL_HARNESSES = ['agents', 'claude', 'codex', 'opencode', 'gemini', 'copilot', 'cursor', 'qwen'];
+const HARNESS_ALIASES = { omp: 'oh-my-pi' };
+const ALL_HARNESSES = ['agents', 'claude', 'codex', 'opencode', 'gemini', 'copilot', 'cursor', 'qwen', 'pi', 'oh-my-pi'];
 const SKILL_LINKS = ['.claude/skills/clavely/SKILL.md', '.opencode/skills/clavely/SKILL.md'];
 const CODEX_START = '# >>> devcontainer-features/clavely >>>';
 const CODEX_END = '# <<< devcontainer-features/clavely <<<';
@@ -35,10 +38,13 @@ function parseHarnesses(raw) {
             for (const harness of ALL_HARNESSES) {
                 if (!result.includes(harness)) result.push(harness);
             }
-        } else if (Object.prototype.hasOwnProperty.call(HARNESSES, token)) {
-            if (!result.includes(token)) result.push(token);
         } else {
-            fail(`unknown mcpHarnesses value: ${token}`);
+            const normalized = HARNESS_ALIASES[token] || token;
+            if (Object.prototype.hasOwnProperty.call(HARNESSES, normalized)) {
+                if (!result.includes(normalized)) result.push(normalized);
+            } else {
+                fail(`unknown mcpHarnesses value: ${token}`);
+            }
         }
     }
     return result;
