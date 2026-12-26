@@ -1,7 +1,7 @@
 {
     "name": "clavely",
     "id": "clavely",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Install the clavely secret broker CLI and optionally configure the clavely agent skill and MCP server in the project workspace.",
     "documentationURL": "https://github.com/Agustin-Gigena/devcontainer-features/tree/main/src/clavely",
     "licenseURL": "https://github.com/Agustin-Gigena/devcontainer-features/blob/main/LICENSE",
@@ -28,6 +28,16 @@
             "type": "string",
             "default": "",
             "description": "Comma-separated MCP harnesses (agents, claude, codex, opencode, gemini, copilot, cursor, qwen, pi, oh-my-pi, all). Empty with installMCPServer=true writes only .agents/mcp.json."
+        },
+        "importLocalConfig": {
+            "type": "boolean",
+            "default": false,
+            "description": "Import vault.db from a locally mounted clavely config directory into the container's CLAVELY_HOME. Mount the host config directory into the container first (for example at /mnt/clavely)."
+        },
+        "localConfigPath": {
+            "type": "string",
+            "default": "",
+            "description": "Container path to the mounted local clavely config directory (or vault.db). Empty auto-detects common mount locations."
         }
     },
     "postCreateCommand": "/usr/local/share/clavely/apply-project-config.sh"

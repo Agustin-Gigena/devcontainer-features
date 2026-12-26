@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 
-const HELPER = '/usr/local/share/clavely/apply-project-config.js';
+const HELPER = process.env.CLAVELY_HELPER || '/usr/local/share/clavely/apply-project-config.js';
 const CLAVELY = process.argv[2] || 'clavely';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'clavely-helper-tests-'));
 
@@ -17,7 +17,7 @@ function project(name) {
     return dir;
 }
 
-function run(dir, skill, mcp, harnesses) {
+function run(dir, skill, mcp, harnesses, importLocal, localConfigPath, extraEnv) {
     return cp.spawnSync(process.execPath, [
         HELPER,
         dir,
@@ -25,7 +25,9 @@ function run(dir, skill, mcp, harnesses) {
         skill ? 'true' : 'false',
         mcp ? 'true' : 'false',
         harnesses || '',
-    ], { encoding: 'utf8' });
+        importLocal ? 'true' : 'false',
+        localConfigPath || '',
+    ], { encoding: 'utf8', env: { ...process.env, ...(extraEnv || {}) } });
 }
 
 function ok(result, label) {
@@ -154,6 +156,35 @@ try {
 
     const unknown = project('unknown');
     bad(run(unknown, false, true, 'no-such-harness'), 'unknown harness');
+
+    const sourceDir = path.join(root, 'host-config');
+    fs.mkdirSync(sourceDir, { recursive: true });
+    fs.writeFileSync(path.join(sourceDir, 'vault.db'), 'test-vault');
+
+    const importProject = project('import');
+    const importDest = path.join(root, 'container-config');
+    const importRun = run(importProject, false, false, '', true, sourceDir, { CLAVELY_HOME: importDest });
+    ok(importRun, 'import local config');
+    assert.equal(fs.readFileSync(path.join(importDest, 'vault.db'), 'utf8'), 'test-vault');
+    assert.equal(fs.statSync(path.join(importDest, 'vault.db')).mode & 0o777, 0o600);
+    assert.match(importRun.stderr, /master key/i);
+    const importAgain = run(importProject, false, false, '', true, sourceDir, { CLAVELY_HOME: importDest });
+    ok(importAgain, 'import idempotent');
+    assert.match(importAgain.stderr, /already exists/i);
+
+    const importEnvDest = path.join(root, 'container-config-env');
+    const importEnvRun = run(project('import-env'), false, false, '', true, '', {
+        CLAVELY_HOME: importEnvDest,
+        CLAVELY_IMPORT_PATH: sourceDir,
+    });
+    ok(importEnvRun, 'import via CLAVELY_IMPORT_PATH');
+    assert.equal(fs.readFileSync(path.join(importEnvDest, 'vault.db'), 'utf8'), 'test-vault');
+
+    const importMissing = run(project('import-missing'), false, false, '', true, path.join(root, 'does-not-exist'), {
+        CLAVELY_HOME: path.join(root, 'missing-dest'),
+    });
+    ok(importMissing, 'import missing explicit path');
+    assert.match(importMissing.stderr, /no readable vault\.db/i);
 
     console.log('helper tests passed');
 } finally {

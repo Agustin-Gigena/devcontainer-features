@@ -33,5 +33,14 @@
                 "mcpHarnesses": "claude,codex,opencode,cursor"
             }
         }
+    },
+    "import_local": {
+        "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+        "features": {
+            "clavely": {
+                "importLocalConfig": true,
+                "localConfigPath": "/mnt/clavely"
+            }
+        }
     }
 }
