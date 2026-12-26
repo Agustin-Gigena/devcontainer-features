@@ -6,6 +6,8 @@ CLAVELY_VERSION="${CLAVELYVERSION:-latest}"
 INSTALL_AGENT_SKILL="${INSTALLAGENTSKILL:-false}"
 INSTALL_MCP_SERVER="${INSTALLMCPSERVER:-false}"
 MCP_HARNESSES="${MCPHARNESSES:-}"
+IMPORT_LOCAL_CONFIG="${IMPORTLOCALCONFIG:-false}"
+LOCAL_CONFIG_PATH="${LOCALCONFIGPATH:-}"
 
 case "$INSTALL_AGENT_SKILL" in
     true|false) ;;
@@ -14,6 +16,10 @@ esac
 case "$INSTALL_MCP_SERVER" in
     true|false) ;;
     *) echo "clavely: installMCPServer must be true or false" >&2; exit 1 ;;
+esac
+case "$IMPORT_LOCAL_CONFIG" in
+    true|false) ;;
+    *) echo "clavely: importLocalConfig must be true or false" >&2; exit 1 ;;
 esac
 
 command -v node >/dev/null 2>&1 || { echo "clavely: node is required" >&2; exit 1; }
@@ -47,15 +53,17 @@ cp "$SCRIPT_DIR/apply-project-config.js" "$INSTALL_DIR/apply-project-config.js"
 chmod 0755 "$INSTALL_DIR/apply-project-config.sh"
 chmod 0644 "$INSTALL_DIR/apply-project-config.js"
 
-node - "$INSTALL_DIR/config.env" "$CLAVELY_BINARY" "$INSTALL_AGENT_SKILL" "$INSTALL_MCP_SERVER" "$MCP_HARNESSES" <<'NODE'
+node - "$INSTALL_DIR/config.env" "$CLAVELY_BINARY" "$INSTALL_AGENT_SKILL" "$INSTALL_MCP_SERVER" "$MCP_HARNESSES" "$IMPORT_LOCAL_CONFIG" "$LOCAL_CONFIG_PATH" <<'NODE'
 const fs = require('node:fs');
-const [file, binary, skill, mcp, harnesses] = process.argv.slice(2);
+const [file, binary, skill, mcp, harnesses, importLocal, localPath] = process.argv.slice(2);
 const quote = (value) => "'" + String(value).replace(/'/g, "'\\''") + "'";
 const content = [
     `CLAVELY_BINARY=${quote(binary)}`,
     `INSTALL_AGENT_SKILL=${quote(skill)}`,
     `INSTALL_MCP_SERVER=${quote(mcp)}`,
     `MCP_HARNESSES=${quote(harnesses)}`,
+    `IMPORT_LOCAL_CONFIG=${quote(importLocal)}`,
+    `LOCAL_CONFIG_PATH=${quote(localPath)}`,
     '',
 ].join('\n');
 fs.writeFileSync(file, content, { mode: 0o644 });

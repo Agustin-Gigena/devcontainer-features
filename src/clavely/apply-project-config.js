@@ -2,6 +2,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 
@@ -14,8 +15,11 @@ const HARNESSES = {
     copilot: { file: '.github/mcp.json', kind: 'json' },
     cursor: { file: '.cursor/mcp.json', kind: 'json' },
     qwen: { file: '.qwen/settings.json', kind: 'json' },
+    pi: { file: '.pi/mcp.json', kind: 'json' },
+    'oh-my-pi': { file: '.omp/mcp.json', kind: 'json' },
 };
-const ALL_HARNESSES = ['agents', 'claude', 'codex', 'opencode', 'gemini', 'copilot', 'cursor', 'qwen'];
+const HARNESS_ALIASES = { omp: 'oh-my-pi' };
+const ALL_HARNESSES = ['agents', 'claude', 'codex', 'opencode', 'gemini', 'copilot', 'cursor', 'qwen', 'pi', 'oh-my-pi'];
 const SKILL_LINKS = ['.claude/skills/clavely/SKILL.md', '.opencode/skills/clavely/SKILL.md'];
 const CODEX_START = '# >>> devcontainer-features/clavely >>>';
 const CODEX_END = '# <<< devcontainer-features/clavely <<<';
@@ -35,10 +39,13 @@ function parseHarnesses(raw) {
             for (const harness of ALL_HARNESSES) {
                 if (!result.includes(harness)) result.push(harness);
             }
-        } else if (Object.prototype.hasOwnProperty.call(HARNESSES, token)) {
-            if (!result.includes(token)) result.push(token);
         } else {
-            fail(`unknown mcpHarnesses value: ${token}`);
+            const normalized = HARNESS_ALIASES[token] || token;
+            if (Object.prototype.hasOwnProperty.call(HARNESSES, normalized)) {
+                if (!result.includes(normalized)) result.push(normalized);
+            } else {
+                fail(`unknown mcpHarnesses value: ${token}`);
+            }
         }
     }
     return result;
@@ -183,10 +190,127 @@ function applySymlink(link) {
     fs.symlinkSync(link.target, link.dst);
 }
 
+function isReadableFile(file) {
+    try {
+        return fs.statSync(file).isFile();
+    } catch (error) {
+        return false;
+    }
+}
+
+function vaultAt(candidate) {
+    if (!candidate) return null;
+    const resolved = path.resolve(candidate);
+    try {
+        const stat = fs.statSync(resolved);
+        if (stat.isFile()) {
+            return path.basename(resolved) === 'vault.db' ? resolved : null;
+        }
+        if (stat.isDirectory()) {
+            const file = path.join(resolved, 'vault.db');
+            return isReadableFile(file) ? file : null;
+        }
+    } catch (error) {
+        return null;
+    }
+    return null;
+}
+
+function detectMountCandidates() {
+    const home = process.env.HOME || os.homedir();
+    const candidates = [
+        path.join(home, '.config', 'clavely'),
+        '/mnt/clavely',
+        '/host/clavely',
+        '/run/host/clavely',
+        '/mnt/host-home',
+        '/host-home',
+    ];
+    for (const root of ['/mnt', '/host', '/host-home', '/run/host']) {
+        let entries;
+        try {
+            entries = fs.readdirSync(root, { withFileTypes: true });
+        } catch (error) {
+            continue;
+        }
+        for (const entry of entries) {
+            if (!entry.isDirectory()) continue;
+            const base = path.join(root, entry.name);
+            candidates.push(
+                base,
+                path.join(base, '.config', 'clavely'),
+                path.join(base, 'Library', 'Application Support', 'clavely'),
+                path.join(base, 'AppData', 'Roaming', 'clavely')
+            );
+        }
+    }
+    return candidates;
+}
+
+function findVaultSource(localConfigPath) {
+    if (localConfigPath) {
+        return { source: vaultAt(localConfigPath), requested: localConfigPath };
+    }
+    const envPath = String(process.env.CLAVELY_IMPORT_PATH || '').trim();
+    if (envPath) {
+        return { source: vaultAt(envPath), requested: envPath };
+    }
+    const seen = new Set();
+    for (const candidate of detectMountCandidates()) {
+        const key = path.resolve(candidate);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const found = vaultAt(candidate);
+        if (found) return { source: found, requested: null };
+    }
+    return { source: null, requested: null };
+}
+
+function destinationVault() {
+    let home;
+    if (process.env.CLAVELY_HOME) {
+        home = path.resolve(process.env.CLAVELY_HOME);
+    } else if (process.env.XDG_CONFIG_HOME) {
+        home = path.join(path.resolve(process.env.XDG_CONFIG_HOME), 'clavely');
+    } else {
+        home = path.join(os.homedir(), '.config', 'clavely');
+    }
+    return { home, vault: path.join(home, 'vault.db') };
+}
+
+function importLocalConfig(localConfigPath, warnings) {
+    const { source, requested } = findVaultSource(localConfigPath);
+    if (!source) {
+        if (requested) {
+            warnings.push(`importLocalConfig: no readable vault.db at ${requested}`);
+        } else {
+            warnings.push('importLocalConfig: no local vault.db found; mount the host clavely config directory into the container (for example /mnt/clavely), or set localConfigPath');
+        }
+        return;
+    }
+    const dest = destinationVault();
+    if (fs.existsSync(dest.vault)) {
+        if (path.resolve(source) === path.resolve(dest.vault)) {
+            warnings.push(`importLocalConfig: vault already exists at ${dest.vault}; the master key is stored in the host OS keyring and is not imported`);
+        } else {
+            warnings.push(`importLocalConfig: ${dest.vault} already exists; not overwriting`);
+        }
+        return;
+    }
+    const existed = fs.existsSync(dest.home);
+    fs.mkdirSync(dest.home, { recursive: true });
+    if (!existed) fs.chmodSync(dest.home, 0o700);
+    const tmp = path.join(dest.home, `.vault.db.import-${process.pid}.tmp`);
+    fs.copyFileSync(source, tmp);
+    fs.chmodSync(tmp, 0o600);
+    fs.renameSync(tmp, dest.vault);
+    warnings.push(`importLocalConfig: imported ${source} to ${dest.vault}; the master key is stored in the host OS keyring and is not imported, so local-encrypted secrets require the same keyring entry in the container`);
+}
+
 function main() {
-    const [projectDir, binary, installSkillRaw, installMcpRaw, harnessesRaw] = process.argv.slice(2);
+    const [projectDir, binary, installSkillRaw, installMcpRaw, harnessesRaw, importLocalRaw, localConfigPath] = process.argv.slice(2);
     if (!projectDir || !binary) {
-        fail('usage: apply-project-config.js <project-dir> <clavely-binary> <install-agent-skill> <install-mcp-server> [mcp-harnesses]');
+        fail('usage: apply-project-config.js <project-dir> <clavely-binary> <install-agent-skill> <install-mcp-server> [mcp-harnesses] [import-local-config] [local-config-path]');
     }
     const root = path.resolve(projectDir);
     if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`project directory not found: ${root}`);
@@ -197,7 +321,11 @@ function main() {
     }
     const installSkill = installSkillRaw === 'true';
     const installMcp = installMcpRaw === 'true';
-    if (!installSkill && !installMcp) return;
+    const importLocal = importLocalRaw === 'true';
+    if (importLocalRaw !== undefined && importLocalRaw !== 'true' && importLocalRaw !== 'false') {
+        fail(`importLocalConfig must be true or false: ${importLocalRaw}`);
+    }
+    if (!installSkill && !installMcp && !importLocal) return;
 
     const writes = [];
     const links = [];
@@ -238,6 +366,7 @@ function main() {
 
     for (const item of writes) writeFileAtomic(item.file, item.content);
     for (const link of links) applySymlink(link);
+    if (importLocal) importLocalConfig(localConfigPath || '', warnings);
     for (const warning of warnings) console.error(`clavely: warning: ${warning}`);
     console.log('clavely: project configuration applied');
 }
