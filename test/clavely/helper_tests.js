@@ -127,8 +127,12 @@ try {
     assert.equal(fs.existsSync(path.join(generic, '.mcp.json')), false);
 
     const omp = project('omp');
-    ok(run(omp, false, true, 'omp'), 'omp alias');
+    ok(run(omp, false, true, 'omp'), 'omp');
     assert.equal(fs.existsSync(path.join(omp, '.omp/mcp.json')), true);
+
+    const legacyOmp = project('omp-legacy');
+    bad(run(legacyOmp, false, true, 'oh-my-pi'), 'oh-my-pi is not a valid harness');
+    assert.equal(fs.existsSync(path.join(legacyOmp, '.omp/mcp.json')), false);
 
     const pi = project('pi');
     ok(run(pi, false, true, 'pi'), 'pi');

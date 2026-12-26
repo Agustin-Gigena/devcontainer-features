@@ -1,7 +1,7 @@
 {
     "name": "clavely",
     "id": "clavely",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "description": "Install the clavely secret broker CLI and optionally configure the clavely agent skill and MCP server in the project workspace.",
     "documentationURL": "https://github.com/Agustin-Gigena/devcontainer-features/tree/main/src/clavely",
     "licenseURL": "https://github.com/Agustin-Gigena/devcontainer-features/blob/main/LICENSE",
@@ -27,7 +27,7 @@
         "mcpHarnesses": {
             "type": "string",
             "default": "",
-            "description": "Comma-separated MCP harnesses (agents, claude, codex, opencode, gemini, copilot, cursor, qwen, pi, oh-my-pi, all). Empty with installMCPServer=true writes only .agents/mcp.json."
+            "description": "Comma-separated MCP harnesses (agents, claude, codex, opencode, gemini, copilot, cursor, qwen, pi, omp, all). Empty with installMCPServer=true writes only .agents/mcp.json."
         },
         "importLocalConfig": {
             "type": "boolean",
